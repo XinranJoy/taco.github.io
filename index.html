@@ -3,12 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png?v=2" />
+    <link rel="alternate icon" href="/favicon.ico?v=2" />
     <meta name="theme-color" content="#ede9ff" />
     <meta
       name="description"
-      content="TACO: TActile World Model as a Self-COrrector for Scalable VLA Post-Training. A tactile-aware world-model-driven framework for scalable VLA post-training."
+      content="TACO: TActile World Model as a Self-COrrector for Scalable Robot Policy Post-Training. A compositional tactile world model with a Recognize-Imagine-Label loop, knowledge-insulated tactile adaptation, and CFG-RL."
     />
-    <title>TACO: TActile World Model as a Self-COrrector</title>
+    <title>TACO: TActile World Model as a Self-COrrector for Scalable Robot Policy Post-Training</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -41,6 +43,72 @@
       body {
         background: #e8e2ff;
         min-height: 100vh;
+      }
+
+      /* Keep the iridescent palette, but give the content a calmer academic rhythm. */
+      .section-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: .55rem;
+        margin-bottom: .75rem;
+        color: #7c3aed;
+        font-size: .68rem;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+      .section-kicker::before,
+      .section-kicker::after {
+        content: '';
+        width: 1.75rem;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, #a78bfa);
+      }
+      .section-kicker::after { background: linear-gradient(90deg, #67e8f9, transparent); }
+      .contribution-card,
+      .method-step,
+      .metric-pill {
+        transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+      }
+      .contribution-card:hover,
+      .method-step:hover,
+      .metric-pill:hover {
+        transform: translateY(-3px);
+        border-color: rgba(139, 92, 246, .48) !important;
+        box-shadow: 0 12px 28px rgba(108, 72, 180, .13) !important;
+      }
+      .paper-table {
+        font-variant-numeric: tabular-nums;
+      }
+      .paper-table th,
+      .paper-table td { white-space: nowrap; }
+      .paper-table tbody tr.taco-row { background: rgba(221, 214, 254, .32); }
+      .paper-table tbody tr.taco-row td:first-child { color: #6d28d9; font-weight: 800; }
+      .paper-table tbody tr.group-row td {
+        color: #7c3aed;
+        font-size: .7rem;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+      @media (max-width: 640px) {
+        .section-kicker { font-size: .58rem; }
+        .paper-table { font-size: .62rem; }
+        .paper-table th, .paper-table td { padding-left: .5rem !important; padding-right: .5rem !important; }
+      }
+      #contributions .contribution-card { border-radius: 8px; }
+      #results .metric-pill {
+        min-height: 120px;
+        border-radius: 8px;
+        box-shadow: none;
+      }
+      .paper-table { border-top: 2px solid #847399; border-bottom: 2px solid #847399; }
+      .paper-table th, .paper-table td { border: 0; padding-top: 12px; padding-bottom: 12px; }
+      .paper-table thead { border-bottom: 1px solid #a69ab7; }
+      .paper-table .group-row { border-top: 1px solid #b6abc5; }
+      .paper-table tbody tr { border-bottom: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
       }
 
       /* ── Holographic cellophane overlay (fixed behind all content) ── */
@@ -198,7 +266,8 @@
         }
       }
     </style>
-    <script type="module" crossorigin src="/assets/index-Bz5xQ4Y4.js"></script>
+    <script type="module" crossorigin src="/assets/index-DiYwvw99.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DBZZ90Gb.css">
   </head>
   <body class="text-gray-900 antialiased">
     <div id="holo-bg" aria-hidden="true">
