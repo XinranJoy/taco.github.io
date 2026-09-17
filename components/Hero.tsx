@@ -7,13 +7,13 @@ const AUTHORS: Author[] = [
   { name: "Shengbang Liu", url: "https://liushb9.github.io/",          affiliations: [1, 3], isEqualContribution: true },
   { name: "Yueru Jia",     url: "https://jiayueru.github.io/",         affiliations: [1, 2], isEqualContribution: true },
   { name: "Yuyang Yan",    url: "https://github.com/avx34/",           affiliations: [1],    isEqualContribution: true },
-  { name: "Jiaming Liu",   url: "https://liujiaming1996.github.io/",   affiliations: [1],    isEqualContribution: true, isCorresponding: true },
+  { name: "Jiaming Liu",   url: "https://liujiaming1996.github.io/",   affiliations: [1],    isEqualContribution: true, isProjectLead: true },
   { name: "Xinran Zhang",  url: "https://github.com/XinranJoy",        affiliations: [1, 2], isEqualContribution: true },
   { name: "Qiuxuan Feng",  url: "https://github.com/xuanxuanzzzii",    affiliations: [1] },
   { name: "Yandong Guo",   url: "https://scholar.google.com/citations?user=fWDoWsQAAAAJ&hl=en", affiliations: [2] },
   { name: "Shiji Zhou",    url: "https://arnoldshijizhou.github.io/",  affiliations: [4] },
   { name: "Boxin Shi",     url: "https://camera.pku.edu.cn/",          affiliations: [1] },
-  { name: "Shanghang Zhang", url: "https://scholar.google.com/citations?user=voqw10cAAAAJ&hl=en", affiliations: [1] },
+  { name: "Shanghang Zhang", url: "https://scholar.google.com/citations?user=voqw10cAAAAJ&hl=en", affiliations: [1], isCorresponding: true },
 ];
 
 const AFFILIATIONS: Affiliation[] = [
@@ -24,7 +24,7 @@ const AFFILIATIONS: Affiliation[] = [
 ];
 
 const LINKS: LinkButton[] = [
-  { label: "Paper",   iconClass: "fas fa-file-pdf",    url: "https://arxiv.org/abs/2607.02840" },
+  { label: "Paper",   iconClass: "fas fa-file-pdf",    url: "https://arxiv.org/pdf/2607.02840v2" },
   { label: "Code",    iconClass: "fab fa-github",       url: "https://github.com/liushb9/TACO" },
   { label: "Video",   iconClass: "fas fa-video",        url: "https://youtu.be/bVZEjTBP0Rk" },
   { label: "BibTeX",  iconClass: "fas fa-quote-right",  url: "#bibtex" },
@@ -49,7 +49,7 @@ const Hero: React.FC = () => {
             />
           </h1>
           <p className="text-2xl md:text-4xl font-bold text-gray-800 max-w-4xl mx-auto leading-snug">
-            TActile World Model as a Self-COrrector for Scalable VLA Post-Training
+            TActile World Model as a Self-COrrector for Scalable Robot Policy Post-Training
           </p>
         </div>
 
@@ -83,7 +83,8 @@ const Hero: React.FC = () => {
                 <sup className="text-xs text-violet-500 font-semibold ml-0.5 leading-none mt-0.5">
                   {author.affiliations.join(',')}
                   {author.isEqualContribution && '*'}
-                  {author.isCorresponding && '†'}
+                  {author.isProjectLead && '†'}
+                  {author.isCorresponding && '‡'}
                 </sup>
                 {index < AUTHORS.length - 1 && (
                   <span className="text-gray-400 ml-0.5">,</span>
@@ -112,7 +113,7 @@ const Hero: React.FC = () => {
 
           {/* Legend */}
           <div className="mt-2 text-xs text-gray-400 font-mono">
-            *&thinsp;Equal Contribution &nbsp;&nbsp; †&thinsp;Project Lead, Corresponding Author
+            *&thinsp;Equal Contribution &nbsp;&nbsp; †&thinsp;Project Lead &nbsp;&nbsp; ‡&thinsp;Corresponding Author
           </div>
         </div>
 

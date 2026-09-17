@@ -2,32 +2,34 @@ import React from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import Section from './components/Section';
+import './presentation.css';
 
 const BASE = import.meta.env.BASE_URL;
 
 // ── Static data ────────────────────────────────────────────────────────────
 
 const BIBTEX = `@article{liu2026taco,
-     title={TACO: TActile World Model as a Self-COrrector forScalable VLA Post-Training},
+     title={TACO: TActile World Model as a Self-COrrector for Scalable Robot Policy Post-Training},
      author={Liu, Shengbang and Jia, Yueru and Yan, Yuyang and Liu, Jiaming and Zhang, Xinran and Feng, Qiuxuan and Guo, Yandong and Zhou, Shiji and Shi, Boxin and Zhang, Shanghang},
      journal={arXiv preprint arXiv:2607.02840},
-     year={2026}
+     year={2026},
+     url={https://arxiv.org/abs/2607.02840v2}
    }`;
 
 const CONTRIBUTIONS = [
   {
-    title: 'Tactile-Aware World Model',
-    desc: 'TACO jointly models future video frames and force trajectories, allowing imagined rollouts to remain consistent with both visual motion and contact dynamics.',
+    title: 'Compositional Tactile World Model',
+    desc: 'A visuo-tactile generation model jointly denoises video and force sequences, while an inverse dynamics and value model infers actions and signed task progress.',
     icon: 'fas fa-hand-paper',
   },
   {
     title: 'Recognize–Imagine–Label Loop',
-    desc: 'TACO recognizes failure-adjacent contact states, imagines local visuo-tactile recoveries, and labels the corrective actions needed for policy improvement.',
+    desc: 'TACO generates local corrections from failure-adjacent states, filters them for kinematic feasibility and tactile plausibility, and selects them by predicted progress gain.',
     icon: 'fas fa-sync-alt',
   },
   {
     title: 'Knowledge-Insulated Post-Training',
-    desc: 'TACO incorporates tactile corrective supervision without eroding pretrained visual-language priors by routing tactile learning to the action expert and using advantage-conditioned training.',
+    desc: 'Knowledge-insulated tactile adaptation and CFG-RL learn from real experience and imagined corrections using binary advantage labels while keeping the pretrained VLM backbone fixed.',
     icon: 'fas fa-shield-alt',
   },
 ];
@@ -37,25 +39,31 @@ const METHOD_STEPS = [
     num: '01',
     title: 'Recognize',
     main: 'Find the moment where contact starts to go wrong.',
-    caption: 'A unified progress-action model detects failure-adjacent states where task progress stalls or decreases.',
+    caption: 'The inverse dynamics and value model (IDVM) estimates signed progress from RGB and tactile inputs to find nonterminal states in failed rollouts where progress stalls or decreases.',
   },
   {
     num: '02',
     title: 'Imagine',
-    main: 'Starting from the failure-adjacent state, the tactile-aware world model generates a local correction segment, including both future video frames and force trajectories.',
-    caption: 'Imagine what a successful contact recovery should look and feel like.',
+    main: 'The visuo-tactile generation model jointly denoises video and 12D left/right force-torque sequences, conditioned on the anchor observation and task instruction.',
+    caption: 'Sample 32 candidates per anchor, each with 49 frames including the anchor.',
   },
   {
     num: '03',
     title: 'Label',
-    main: 'The progress-action model labels the imagined segment with executable corrective actions and progress values.',
-    caption: 'Turn imagined recovery into training supervision.',
+    main: 'The IDVM labels each imagined segment with corrective actions and signed progress scores.',
+    caption: 'Action predictions support kinematic checks; progress estimates support candidate ranking.',
   },
   {
     num: '04',
+    title: 'Filter & Select',
+    main: 'Check kinematic feasibility and tactile plausibility, then retain up to 8 valid corrections with the highest predicted progress gains above the selection threshold.',
+    caption: 'Selected corrections receive the positive advantage label.',
+  },
+  {
+    num: '05',
     title: 'Post-Train',
-    main: 'The VLA policy is post-trained with real rollouts, demonstrations, and imagined corrections. Tactile learning is routed to the action expert while the pretrained VLM backbone is protected.',
-    caption: 'Improve the robot without repeatedly asking humans to intervene.',
+    main: 'Aggregate demonstrations, real rollouts, and selected corrections for CFG-RL policy updates. Freeze the VLM and train the tactile encoder, adaptation layers, and action expert.',
+    caption: 'Binary advantage labels condition the action expert through adaRMSNorm. Label dropout enables positive/null-label classifier-free guidance at inference.',
   },
 ];
 
@@ -105,47 +113,47 @@ const TABLE_ROWS: TableRow[] = [
     type: 'data',
     method: 'Base Policy',
     taco: false,
-    values: [[0.50,250],[0.51,151],[0.45,131],[0.46,132],[0.30,183],[0.08,266],[0.38,185.5]],
+    values: [[0.500,250],[0.500,151],[0.425,131],[0.450,132],[0.300,183],[0.075,266],[0.375,185.5]],
   },
   { type: 'group', label: 'Iteration 1' },
   {
     type: 'data',
-    method: 'Filtered BC',
+    method: 'RFT',
     taco: false,
-    values: [[0.55,274],[0.54,120],[0.50,62],[0.49,128],[0.32,189],[0.07,120],[0.41,148.8]],
+    values: [[0.550,274],[0.525,120],[0.500,62],[0.475,128],[0.300,189],[0.050,194],[0.400,161.2]],
   },
   {
     type: 'data',
-    method: 'TACO (w/o KI)',
+    method: 'DreamGen',
     taco: false,
-    values: [[0.55,233],[0.33,100],[0.55,58],[0.58,144],[0.48,193],[0.42,201],[0.49,154.8]],
+    values: [[0.650,232],[0.550,106],[0.450,70],[0.600,130],[0.450,200],[0.150,140],[0.475,146.3]],
   },
   {
     type: 'data',
     method: 'TACO',
     taco: true,
-    values: [[0.70,207],[0.55,95],[0.85,56],[0.63,115],[0.70,184],[0.51,194],[0.66,141.8]],
+    values: [[0.700,207],[0.550,95],[0.850,56],[0.625,115],[0.675,184],[0.500,130],[0.650,131.2]],
   },
   { type: 'group', label: 'Iteration 2' },
   {
     type: 'data',
-    method: 'Filtered BC',
+    method: 'RFT',
     taco: false,
-    values: [[0.52,289],[0.57,133],[0.48,79],[0.51,125],[0.36,177],[0.11,130],[0.43,155.5]],
+    values: [[0.525,289],[0.575,133],[0.475,79],[0.525,125],[0.350,177],[0.100,184],[0.425,164.5]],
   },
   {
     type: 'data',
-    method: 'TACO (w/o KI)',
+    method: 'DreamGen',
     taco: false,
-    values: [[0.62,223],[0.35,98],[0.65,51],[0.52,120],[0.51,191],[0.37,196],[0.50,146.5]],
-    boldFlags: [[false,false],[false,false],[false,true],[false,false],[false,false],[false,false],[false,false]],
+    values: [[0.650,210],[0.600,111],[0.550,67],[0.800,104],[0.500,185],[0.200,113],[0.550,131.7]],
+    boldFlags: [[false,false],[false,false],[false,false],[true,false],[false,false],[false,true],[false,false]],
   },
   {
     type: 'data',
     method: 'TACO',
     taco: true,
-    values: [[0.93,169],[0.65,87],[0.98,52],[0.78,97],[0.81,177],[0.79,184],[0.82,127.7]],
-    boldFlags: [[true,true],[true,true],[true,false],[true,true],[true,true],[true,true],[true,true]],
+    values: [[0.925,169],[0.675,87],[0.975,52],[0.775,97],[0.825,177],[0.775,120],[0.825,117.0]],
+    boldFlags: [[true,true],[true,true],[true,true],[false,true],[true,true],[true,false],[true,true]],
   },
 ];
 
@@ -269,7 +277,7 @@ const VideoCard: React.FC<{ src: string; title: string; small?: boolean }> = ({ 
   }, []);
 
   return (
-    <div className="rounded-2xl overflow-hidden shadow-sm" style={{background:'rgba(255,255,255,0.10)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(255,255,255,0.40)'}}>
+    <div className="video-card rounded-lg overflow-hidden shadow-sm" style={{background:'rgba(255,255,255,0.24)',border:'1px solid rgba(255,255,255,0.55)'}}>
       <div className="relative">
         <video
           ref={videoRef}
@@ -317,40 +325,43 @@ const App: React.FC = () => {
         {/* ── 3. Abstract ── */}
         <Section id="abstract" title="Abstract">
           <p className="text-justify leading-relaxed text-gray-700 text-base md:text-lg">
-            Vision-Language-Action (VLA) models have shown promising generalization in robotic
-            manipulation, but they still struggle with contact-rich tasks, where minor contact
-            perturbations can cause unrecoverable failures that are hard to detect from vision alone.
-            Since these failures are localized rather than task-level semantic errors, tactile-aware
-            corrective post-training offers an efficient way to improve recovery. However, scaling
-            such supervision through human intervention is costly. Recent works have explored world
-            models to synthesize imagined rollouts for policy improvement, but vision-only world
-            models may produce visually plausible yet contact-inconsistent trajectories. We therefore
-            introduce <strong>TACO</strong>, a tactile-aware world-model-driven framework for scalable
-            VLA post-training in contact-rich manipulation. Given real robot rollouts, TACO follows a{' '}
-            <strong>Recognize&ndash;Imagine&ndash;Label</strong> loop with a tactile-aware world
-            model: a unified progress-action model recognizes failure-adjacent states using progress
-            estimates, a visuo-tactile generation model imagines local correction segments, and the
-            progress-action model labels them with executable corrective actions. To incorporate
-            tactile corrective supervision into VLA post-training, TACO combines
-            knowledge-insulated tactile adaptation with advantage-conditioned training, enabling
-            the policy to learn from imagined corrections without degrading pretrained
-            visual-language priors. These components enable TACO to convert real-world failures into
-            imagined visuo-tactile corrections for iterative VLA post-training. Experiments on
-            real-world contact-rich manipulation tasks show that TACO achieves{' '}
-            <strong>44% absolute success rate improvement</strong> over the base policy and{' '}
-            <strong>32%</strong> over the policy without knowledge-insulated tactile adaptation.
+            Vision-Language-Action models and World Action Models have shown promising generalization
+            in robotic manipulation but remain fragile in contact-rich tasks, where contact perturbations
+            can cause failures that are difficult to detect from vision alone. Corrective post-training
+            with tactile feedback can improve recovery, but scaling such supervision through human
+            intervention is costly. World models can synthesize additional training data, yet vision-only
+            generation may produce visually plausible but contact-inconsistent trajectories. We therefore
+            introduce <strong>TACO</strong>, a scalable robot policy post-training framework built on a{' '}
+            <strong>compositional tactile world model</strong>. Given real rollouts, TACO follows a{' '}
+            <strong>Recognize&ndash;Imagine&ndash;Label</strong> loop: an inverse dynamics and value model
+            identifies failure-adjacent states using progress estimates, a visuo-tactile generation model
+            imagines local corrections by jointly generating video and tactile sequences, and the inverse
+            dynamics and value model labels them with corrective actions and progress scores. Candidates
+            are filtered for kinematic feasibility and tactile plausibility, then selected by predicted
+            progress gain. TACO aggregates demonstrations, real rollouts, and selected corrections for
+            iterative post-training. It combines <strong>knowledge-insulated tactile adaptation</strong>{' '}
+            with <strong>CFG-RL</strong> using binary advantage labels while keeping the pretrained VLM
+            backbone fixed. Experiments on real-world tasks show that TACO improves the average task
+            score from <strong>0.375 to 0.825</strong> after two post-training iterations.
           </p>
+          <figure className="mt-8">
+            <img src={`${BASE}assets/img/paper_img/overview.png`} alt="TACO compositional tactile world model and real-world task score and completion-step results" className="w-full h-auto" />
+            <figcaption className="mt-3 text-sm text-gray-600 text-center">TACO turns real rollout failures into local visuo-tactile corrections for scalable robot policy post-training.</figcaption>
+          </figure>
         </Section>
 
         {/* ── 4. Key Contributions ── */}
-        <Section id="contributions" title="Key Contributions" fullWidth>
-          <div className="grid grid-cols-3 gap-6">
-            {CONTRIBUTIONS.map((c) => (
-              <div key={c.title} className="flex flex-col items-center text-center p-6 rounded-2xl shadow-sm" style={{background:'rgba(255,255,255,0.10)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(255,255,255,0.38)'}}>
-                <div className="w-12 h-12 mb-4 rounded-xl bg-gradient-to-br from-brand-purple to-brand-cyan flex items-center justify-center text-white text-xl shadow-sm">
-                  <i className={c.icon}></i>
+        <Section id="contributions" title="Key Contributions" kicker="What TACO adds" fullWidth>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {CONTRIBUTIONS.map((c, i) => (
+              <div key={c.title} className="contribution-card relative flex flex-col p-6 rounded-2xl shadow-sm overflow-hidden" style={{background:'rgba(255,255,255,0.16)',backdropFilter:'blur(12px)',WebkitBackdropFilter:'blur(12px)',border:'1px solid rgba(255,255,255,0.48)'}}>
+                <div className="flex items-center justify-between mb-5">
+                  <span className="text-4xl font-black text-violet-200/80 leading-none">0{i + 1}</span>
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-purple to-brand-cyan flex items-center justify-center text-white text-lg shadow-sm">
+                    <i className={c.icon}></i>
+                  </div>
                 </div>
-                <h3 className="font-bold text-gray-900 mb-2">{c.title}</h3>
+                <h3 className="font-bold text-gray-900 text-lg mb-2">{c.title}</h3>
                 <p className="text-sm text-gray-600 leading-relaxed">{c.desc}</p>
               </div>
             ))}
@@ -358,65 +369,72 @@ const App: React.FC = () => {
         </Section>
 
         {/* ── 5. Method ── */}
-        <Section id="method" title="Method" fullWidth>
+        <Section id="method" title="Method" kicker="Recognize · Imagine · Label · Update" fullWidth>
           {/* Pipeline figure */}
           <div className="text-center mb-10">
             <img
-              src={`${BASE}assets/img/paper_img/pipeline_v5.png`}
+              src={`${BASE}assets/img/paper_img/pipeline.png`}
               alt="TACO Pipeline"
               className="w-full max-w-5xl mx-auto rounded-lg"
             />
           </div>
 
-          {/* 4 vertical steps with animated arrows */}
-          <div className="flex flex-col items-center max-w-2xl mx-auto">
+          {/* Iterative correction and policy update */}
+          <div className="method-timeline">
             {METHOD_STEPS.map((step, i) => (
               <React.Fragment key={step.num}>
-                <div className="w-full rounded-xl p-5 shadow-sm" style={{background:'rgba(255,255,255,0.10)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(255,255,255,0.38)'}}>
+                <div className={`method-step method-step-${i + 1}`}>
                   <div className="flex items-start gap-4">
-                    <div className="flex-shrink-0 w-11 h-11 rounded-lg bg-gradient-to-br from-brand-purple to-brand-cyan flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                    <div className="method-number flex-shrink-0 w-11 h-11 rounded-lg flex items-center justify-center font-bold text-sm">
                       {step.num}
                     </div>
                     <div>
                       <h3 className="font-bold text-gray-900 text-base mb-1">{step.title}</h3>
                       <p className="text-sm text-gray-700 leading-relaxed">{step.main}</p>
                       {step.caption && (
-                        <p className="mt-1.5 text-xs text-gray-400 italic">{step.caption}</p>
+                        <p className="mt-2 text-sm text-gray-600 leading-relaxed">{step.caption}</p>
                       )}
                     </div>
                   </div>
                 </div>
-                {i < METHOD_STEPS.length - 1 && (
-                  <GlowArrow delayMs={i * 600} />
-                )}
               </React.Fragment>
             ))}
           </div>
+          <figure className="mt-10">
+            <img src={`${BASE}assets/img/paper_img/model_architecture.png`} alt="Visuo-tactile generation, inverse dynamics and value model, and temporal RoPE alignment" className="w-full h-auto" />
+            <figcaption className="mt-4 text-sm text-gray-700 leading-relaxed">
+              The Wan2.2-TI2V-5B generation model jointly processes video and tactile tokens in DiT self-attention.
+              Temporal RoPE follows VAE compression: the initial tactile token aligns with video latent position zero,
+              and each subsequent group of four tactile tokens aligns with the next latent position. The first tactile
+              reading remains a clean anchor. The IDVM fuses DINOv2 visual features with tactile MLP features to predict
+              7D actions and signed progress scores.
+            </figcaption>
+          </figure>
         </Section>
 
         {/* ── 6. Results ── */}
-        <Section id="results" title="Results" fullWidth>
+        <Section id="results" title="Results" kicker="Real-world evaluation · 6 contact-rich tasks" fullWidth>
 
           {/* Key stats — bubble layout */}
-          <div className="flex flex-wrap items-center justify-center gap-4 mb-10">
-            <div className="w-32 h-32 rounded-full flex flex-col items-center justify-center text-center p-3 mt-4 shadow-sm" style={{background:'rgba(255,255,255,0.12)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'2px solid rgba(255,255,255,0.38)'}}>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-10">
+            <div className="metric-pill rounded-2xl flex flex-col items-center justify-center text-center p-4 shadow-sm" style={{background:'rgba(255,255,255,0.16)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(255,255,255,0.48)'}}>
               <div className="text-3xl font-bold text-gray-700">6</div>
               <div className="text-xs text-gray-500 leading-tight mt-1">Real-world tasks</div>
             </div>
-            <div className="w-36 h-36 rounded-full flex flex-col items-center justify-center text-center p-3 -mt-2 shadow-md" style={{background:'rgba(255,228,240,0.22)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'2px solid rgba(255,150,200,0.35)'}}>
-              <div className="text-3xl font-bold text-pink-500">+32%</div>
-              <div className="text-xs text-gray-500 leading-tight mt-1">Over TACO (w/o KI)</div>
+            <div className="metric-pill rounded-2xl flex flex-col items-center justify-center text-center p-4 shadow-md" style={{background:'rgba(255,228,240,0.28)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(255,150,200,0.42)'}}>
+              <div className="text-3xl font-bold text-pink-500">+0.275</div>
+              <div className="text-xs text-gray-500 leading-tight mt-1">Task score vs DreamGen</div>
             </div>
-            <div className="w-40 h-40 rounded-full flex flex-col items-center justify-center text-center p-3 shadow-md" style={{background:'rgba(224,246,255,0.22)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'2px solid rgba(103,210,255,0.30)'}}>
-              <div className="text-4xl font-bold text-brand-cyan">82%</div>
-              <div className="text-xs text-gray-500 leading-tight mt-1">Avg. success rate (Iter 2)</div>
+            <div className="metric-pill rounded-2xl flex flex-col items-center justify-center text-center p-4 shadow-md" style={{background:'rgba(224,246,255,0.30)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(103,210,255,0.40)'}}>
+              <div className="text-4xl font-bold text-brand-cyan">0.825</div>
+              <div className="text-xs text-gray-500 leading-tight mt-1">Avg. task score (Iter 2)</div>
             </div>
-            <div className="w-36 h-36 rounded-full flex flex-col items-center justify-center text-center p-3 mt-6 shadow-md" style={{background:'rgba(237,226,255,0.22)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'2px solid rgba(167,139,250,0.30)'}}>
-              <div className="text-3xl font-bold text-brand-purple">+44%</div>
-              <div className="text-xs text-gray-500 leading-tight mt-1">Over base policy</div>
+            <div className="metric-pill rounded-2xl flex flex-col items-center justify-center text-center p-4 shadow-md" style={{background:'rgba(237,226,255,0.30)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(167,139,250,0.40)'}}>
+              <div className="text-3xl font-bold text-brand-purple">+0.450</div>
+              <div className="text-xs text-gray-500 leading-tight mt-1">Task score vs base policy</div>
             </div>
-            <div className="rounded-full flex flex-col items-center justify-center text-center p-4 -mt-3 shadow-sm" style={{width:'7.5rem',height:'7.5rem',background:'rgba(255,255,255,0.12)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'2px solid rgba(255,255,255,0.38)'}}>
-              <div className="text-xl font-bold text-gray-700">127.7</div>
+            <div className="metric-pill rounded-2xl flex flex-col items-center justify-center text-center p-4 shadow-sm" style={{background:'rgba(255,255,255,0.16)',backdropFilter:'blur(10px)',WebkitBackdropFilter:'blur(10px)',border:'1px solid rgba(255,255,255,0.48)'}}>
+              <div className="text-xl font-bold text-gray-700">117.0</div>
               <div className="text-xs text-gray-500 leading-tight mt-1">vs 185.5 avg. steps</div>
             </div>
           </div>
@@ -424,7 +442,7 @@ const App: React.FC = () => {
           {/* Successful Rollouts */}
           <div className="mb-10">
             <h3 className="text-2xl font-bold text-gray-800 mb-5 text-center">Successful Rollouts</h3>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {SUCCESS_ROLLOUTS.map((v) => (
                 <VideoCard
                   key={v.file}
@@ -441,7 +459,7 @@ const App: React.FC = () => {
 
             <div className="mb-5">
               <p className="text-sm font-medium text-gray-600 mb-3">Insert Flower</p>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {OOD_FLOWER.map((v) => (
                   <VideoCard
                     key={v.file}
@@ -455,7 +473,7 @@ const App: React.FC = () => {
 
             <div>
               <p className="text-sm font-medium text-gray-600 mb-3">Wipe Whiteboard</p>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {OOD_WHITEBOARD.map((v) => (
                   <VideoCard
                     key={v.file}
@@ -469,18 +487,19 @@ const App: React.FC = () => {
           </div>
 
           {/* Quantitative Table */}
-          <div>
-            <h3 className="text-base font-semibold text-gray-800 mb-4">Quantitative Results</h3>
-            <p className="text-xs text-gray-500 mb-3">SR = Success Rate &nbsp;&middot;&nbsp; CS = Completion Steps (lower is better)</p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse">
+          <div className="quantitative-results">
+            <h3 className="text-2xl font-bold text-gray-800 mb-3 text-center">Quantitative Results</h3>
+            <p id="results-table-note" className="table-note">Table I. Task score (TS) and completion steps (CS) across six contact-rich tasks. Each method is evaluated over 40 episodes per task; CS includes successful episodes only.</p>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="Real-world results" aria-describedby="results-table-note">
+              <table className="paper-table">
+                <caption className="sr-only">Quantitative results from Table I of TACO v2</caption>
                 <thead>
                   <tr className="border-b border-white/30" style={{background:'rgba(255,255,255,0.16)'}}>
-                    <th rowSpan={2} className="px-3 py-2 text-left border border-white/40 font-semibold text-gray-700 min-w-[110px]">
+                    <th scope="col" rowSpan={2} className="method-column">
                       Method
                     </th>
                     {TABLE_COLS.map((col) => (
-                      <th key={col} colSpan={2} className="px-2 py-2 text-center border border-white/40 font-semibold text-gray-700 whitespace-nowrap">
+                      <th key={col} scope="colgroup" colSpan={2} className="task-column">
                         {col}
                       </th>
                     ))}
@@ -488,8 +507,8 @@ const App: React.FC = () => {
                   <tr className="border-b border-white/25" style={{background:'rgba(255,255,255,0.10)'}}>
                     {TABLE_COLS.map((col) => (
                       <React.Fragment key={col}>
-                        <th className="px-2 py-1 text-center border border-white/40 text-gray-500 font-normal">SR</th>
-                        <th className="px-2 py-1 text-center border border-white/40 text-gray-500 font-normal">CS</th>
+                        <th scope="col">TS ↑</th>
+                        <th scope="col">CS ↓</th>
                       </React.Fragment>
                     ))}
                   </tr>
@@ -498,7 +517,7 @@ const App: React.FC = () => {
                   {TABLE_ROWS.map((row, ri) => {
                     if (row.type === 'group') {
                       return (
-                        <tr key={ri} style={{background:'rgba(255,255,255,0.10)'}}>
+                        <tr key={ri} className="group-row" style={{background:'rgba(255,255,255,0.10)'}}>
                           <td
                             colSpan={1 + TABLE_COLS.length * 2}
                             className="px-3 py-1.5 text-center text-gray-500 italic border border-white/40"
@@ -511,22 +530,21 @@ const App: React.FC = () => {
                     return (
                       <tr
                         key={ri}
-                        className={row.taco ? 'border-b border-violet-100/60' : 'border-b border-white/30'}
-                        style={row.taco ? {background:'rgba(237,226,255,0.18)'} : undefined}
+                        className={`${row.taco ? 'taco-row' : ''} border-b border-white/30`}
                       >
-                        <td className={`px-3 py-2 border border-white/40 ${row.taco ? 'font-bold text-brand-purple' : 'text-gray-700'}`}>
+                        <th scope="row" className="method-column">
                           {row.method}
-                        </td>
-                        {row.values.map(([sr, cs], ci) => {
-                          const boldSR = row.boldFlags?.[ci]?.[0] ?? false;
+                        </th>
+                        {row.values.map(([ts, cs], ci) => {
+                          const boldTS = row.boldFlags?.[ci]?.[0] ?? false;
                           const boldCS = row.boldFlags?.[ci]?.[1] ?? false;
                           return (
                             <React.Fragment key={ci}>
-                              <td className={`px-2 py-2 text-center border border-white/40 ${boldSR ? 'font-bold text-gray-900' : 'text-gray-600'}`}>
-                                {sr.toFixed(2)}
+                              <td className={`px-2 py-2 text-center border border-white/40 ${boldTS ? 'font-bold text-gray-900' : 'text-gray-600'}`}>
+                                {ts.toFixed(3)}
                               </td>
                               <td className={`px-2 py-2 text-center border border-white/40 ${boldCS ? 'font-bold text-gray-900' : 'text-gray-600'}`}>
-                                {cs}
+                                {ci === TABLE_COLS.length - 1 ? cs.toFixed(1) : cs}
                               </td>
                             </React.Fragment>
                           );
@@ -543,8 +561,8 @@ const App: React.FC = () => {
         {/* ── 7. Action Distribution Analysis ── */}
         <Section id="action-dist" title="Action Distribution Analysis">
           <img
-            src={`${BASE}assets/img/paper_img/action_distribution_v3.png`}
-            alt="Action Distribution"
+            src={`${BASE}assets/img/paper_img/action_distribution.png`}
+            alt="Action distributions for expert demonstrations, base policy, RFT, and two TACO iterations"
             className="w-full max-w-4xl mx-auto block rounded-lg"
           />
         </Section>
@@ -570,7 +588,7 @@ const App: React.FC = () => {
         <div className="container mx-auto px-4 text-center">
           <p className="text-gray-500 text-sm">© {new Date().getFullYear()} TACO Project. All rights reserved.</p>
           <p className="text-gray-400 text-xs mt-2">
-            TACO: TActile World Model as a Self-COrrector for Scalable VLA Post-Training
+            TACO: TActile World Model as a Self-COrrector for Scalable Robot Policy Post-Training
           </p>
         </div>
       </footer>

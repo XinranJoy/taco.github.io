@@ -1,5 +1,5 @@
 {
-  "name": "Video2Act",
-  "description": "Video2Act: A Dual-System Video Diffusion Policy with Robotic Spatio-Motional Modeling",
+  "name": "TACO",
+  "description": "TACO: TActile World Model as a Self-COrrector for Scalable Robot Policy Post-Training",
   "requestFramePermissions": []
 }

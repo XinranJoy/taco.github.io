@@ -3,6 +3,7 @@ export interface Author {
   url?: string;
   affiliations: number[];
   isEqualContribution?: boolean;
+  isProjectLead?: boolean;
   isCorresponding?: boolean;
 }
 
